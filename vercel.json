@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "mkdir -p vercel-out && cp index.html qrcode.js exceljs.min.js LICENSES.txt vercel-out/",
+  "outputDirectory": "vercel-out"
+}

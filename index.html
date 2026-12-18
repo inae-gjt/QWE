@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>행사 QR 설문 체험판</title>
+<meta name="claude:search" content="행사 만족도 QR 설문 서비스의 체험판. 왼쪽 담당자 화면에서 설문을 만들고 질문과 답변 문구, 객관식 선택지를 직접 고치고 QR과 결과 대시보드, 보고서용 요약문, 엑셀을 확인하며, 오른쪽 휴대폰 화면에서 직원처럼 응답해 볼 수 있다. 관리 화면과 모바일 설문 화면을 나란히 보여 주는 웹앱 시연이다.">
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--panel:#fff;--ink:#1b1f24;--quiet:#5c6470;--line:#d6dae0;--accent:#1f5fbf;--soft:#e5eefb;--danger:#b3261e;--ok:#1e7a3c;--warn:#8a5a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#dfe4ec;color:var(--ink);font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.25;margin:0 0 .5em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.hint,.opt{color:var(--quiet);font-size:14px;font-weight:400}
+.error{color:var(--danger);font-weight:600}
+.warn{background:#fff4dc;color:var(--warn);padding:10px 14px;border-radius:8px}
+.warnish{color:var(--warn)}
+code{background:var(--bg);padding:2px 6px;border-radius:4px;font-size:14px;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;background:var(--bg);padding:14px 16px;border-radius:8px;font:15px/1.7 inherit;font-family:inherit;margin:0 0 8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.ghost{background:var(--panel);color:var(--accent)}
+.btn.danger{background:var(--panel);color:var(--danger);border-color:var(--danger)}
+.btn:disabled{opacity:.55;cursor:default}
+
+/* 체험판 틀 */
+.demo-bar{background:#11233d;color:#dfe6f0;font-size:14px;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+.demo-bar b{color:#fff}
+.demo-bar button{background:none;border:1px solid #5a6d8a;color:#dfe6f0;border-radius:6px;padding:4px 10px;cursor:pointer;min-height:32px}
+.switch{display:none;gap:0;margin:12px 16px 0;background:#c9d2df;border-radius:10px;padding:4px}
+.switch button{flex:1;min-height:44px;border:0;border-radius:8px;background:transparent;font-weight:600;cursor:pointer;color:#33405a}
+.switch button[aria-pressed=true]{background:#fff;color:var(--accent);box-shadow:0 1px 3px #0002}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:16px;max-width:1500px;margin:0 auto;align-items:start}
+.pane-label{font-size:13px;font-weight:600;color:#4a5872;margin:0 0 6px 4px}
+@media(max-width:1060px){.stage{grid-template-columns:minmax(0,1fr)}.switch{display:flex}.stage[data-show=admin] .phone-col,.stage[data-show=phone] .admin-col{display:none}}
+
+/* 관리 화면 */
+.app{background:var(--bg);border-radius:12px;overflow:hidden;box-shadow:0 2px 12px #0002}
+.topbar{background:#1b2a41;color:#fff;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;min-height:54px;padding:8px 18px}
+.brand{font-weight:700;font-size:17px}.brand small{font-weight:400;opacity:.7;margin-left:4px}
+.topbar nav{display:flex;flex-wrap:wrap;gap:4px 16px}
+.topbar nav button{background:none;border:0;color:#dfe6f0;cursor:pointer;font-size:15px;min-height:36px;padding:0}
+.topbar nav button[aria-current=true]{color:#fff;text-decoration:underline;text-underline-offset:5px}
+.content{padding:20px 18px 40px}
+.pagehead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.pagehead h1{font-size:24px;margin:0}.pagehead .sub{margin:6px 0 0;color:var(--quiet)}
+.actions,.btnrow,.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar{margin-top:14px}.spacer{flex:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:19px}
+.sechead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}.sechead h2{margin:0}
+.stack-form{display:grid;gap:14px}
+.stack-form label{display:grid;gap:6px;font-weight:600}
+.stack-form input:not([type=radio]):not([type=checkbox]),.stack-form select,.stack-form textarea,.qedit input,.qedit select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:16px}
+.stack-form .btn{justify-self:start}
+.row3{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+fieldset.choice{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:8px}
+fieldset.choice legend{font-weight:600;padding:0 4px}
+label.check{display:flex!important;gap:8px;align-items:center;font-weight:400!important}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--quiet);font-weight:600;background:#fafbfc}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+table.list{border:1px solid var(--line);border-radius:10px}
+table.list button.linkish{background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0;text-align:left;font-weight:600}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.badge.open{background:#e3f4e8;color:var(--ok)}.badge.closed{background:#eceef1;color:var(--quiet)}
+.qedit{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.qedit:first-child{border-top:0}
+.qedit .qno{width:28px;height:28px;margin-top:8px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:14px}
+.qbody{display:grid;gap:8px}.qmeta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.qmeta select{width:auto}
+.qbtns{display:flex;gap:4px}
+.icon{width:40px;height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer}
+.icon:disabled{opacity:.35;cursor:default}.icon.del{color:var(--danger)}
+@media(max-width:600px){.qedit{grid-template-columns:28px 1fr}.qbtns{grid-column:2}}
+@media(max-width:600px){table.list thead{display:none}table.list,table.list tbody,table.list tr,table.list td{display:block;width:100%;box-sizing:border-box}table.list tr{padding:12px 14px;border-bottom:1px solid var(--line)}table.list tr:last-child{border-bottom:0}table.list td{padding:2px 0;border:0;text-align:left}table.list td.name{font-size:17px;margin-bottom:4px;overflow-wrap:anywhere}table.list td[data-label]{display:inline;margin-right:12px;color:var(--quiet);font-size:14px}table.list td[data-label]::before{content:attr(data-label) " ";font-weight:600}table.list td:last-child{margin-top:6px}}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:16px}
+.grid2 .card{margin:0}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));height:100%;align-content:center}
+.kpis div{display:grid;gap:2px}.kpis span{color:var(--quiet);font-size:14px}
+.kpis b{font-size:36px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpis b small{font-size:15px;font-weight:400;color:var(--quiet);margin-left:2px}
+.kpis em{font-style:normal;font-size:13px;color:var(--quiet)}
+.qr{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.qrbox{width:156px;height:156px;border:1px solid var(--line);border-radius:8px;background:#fff;display:grid;place-items:center;flex:none}
+.qrbox svg{width:146px;height:146px}
+.qr>div:not(.qrbox){flex:1 1 200px}.qr p{margin:0 0 10px}
+.qres{padding:16px 0;border-top:1px solid var(--line)}.qres:first-of-type{border-top:0;padding-top:4px}
+.qres h3{font-size:16px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.qno{color:var(--accent);font-weight:700}
+.avg{margin:0 0 8px}.avg b{font-size:24px}
+.bars{display:grid;gap:4px;max-width:560px}
+.bar{display:grid;grid-template-columns:36px 1fr 36px;gap:8px;align-items:center;font-size:14px}
+.bar .lbl{color:var(--quiet)}.bar .cnt{text-align:right;font-variant-numeric:tabular-nums}
+.track{height:16px;background:var(--bg);border-radius:4px;overflow:hidden}
+.track span,.inbar span{display:block;height:100%;background:var(--accent);border-radius:4px}
+.inbar{display:inline-block;width:110px;height:10px;background:var(--bg);border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:6px}
+.opinions{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.opinions li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 12px;background:var(--bg);border-radius:8px;border:1px solid transparent}
+.opinions p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.picked .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1b2a41;color:#fff;padding:10px 18px;border-radius:10px;font-size:15px;z-index:9;max-width:90vw}
+@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr}.kpis b{font-size:30px}.opinions li{flex-direction:column}}
+
+/* 휴대폰 */
+.phone-col{position:sticky;top:12px}
+.device{width:100%;max-width:390px;margin:0 auto;background:#111;border-radius:42px;padding:12px;box-shadow:0 6px 24px #0003}
+.screen{background:#eef2f8;border-radius:32px;overflow:hidden;height:min(760px,calc(100vh - 120px));min-height:560px;display:flex;flex-direction:column}
+.urlbar{background:#f7f7f8;font-size:12px;color:#555;text-align:center;padding:12px 16px 8px;border-bottom:1px solid #ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+.scrollarea{overflow-y:auto;flex:1;font-size:17px}
+.sv-head{background:var(--accent);color:#fff;padding:18px 18px 16px}
+.sv-head h1{font-size:20px;margin:0 0 4px}.sv-head p{margin:0;opacity:.9;font-size:14px}
+.progress{height:6px;background:#d5deec}.progress span{display:block;height:100%;background:#f2b705;transition:width .25s}
+.pform{padding:0 12px 20px}
+.step{margin:14px 0 0;padding:16px 14px;background:#fff;border-radius:14px;border:2px solid transparent}
+.step.need{border-color:var(--danger)}
+.step .legend{margin-bottom:12px;font-size:18px;font-weight:700;line-height:1.4}
+.step .qno{display:block;font-size:13px;color:var(--quiet);font-weight:600;margin-bottom:4px}
+.step select,.step textarea{width:100%;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:#fff}
+.step select{min-height:54px}
+.scale{display:grid;gap:8px}
+.scale label{display:block;cursor:pointer}
+.scale input{position:absolute;opacity:0;width:1px;height:1px}
+.scale span{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border:2px solid var(--line);border-radius:10px;background:#fff}
+.scale b{width:30px;height:30px;border-radius:50%;background:var(--bg);display:grid;place-items:center;flex:none}
+.scale input:checked+span{border-color:var(--accent);background:var(--soft);font-weight:700}
+.scale input:checked+span b{background:var(--accent);color:#fff}
+.scale input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.pnav{display:flex;gap:10px;margin-top:16px}
+.pnav .btn{flex:1;min-height:54px;font-size:17px;border-radius:12px}
+.notice{background:#fff;margin:16px 12px;padding:30px 20px;border-radius:14px;text-align:center}
+.notice h2{font-size:21px}.notice p{margin:0;color:var(--quiet)}
+.phone-tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.phone-tools .btn{min-height:40px;font-size:14px}
+@media(prefers-reduced-motion:reduce){.progress span{transition:none}}
+.bar.wide{grid-template-columns:minmax(0,180px) 1fr 36px}.bar.wide .lbl{overflow-wrap:anywhere;line-height:1.3}
+.bars:has(.wide){max-width:680px}
+.scale.choices b{width:22px;height:22px;border:2px solid var(--line);background:#fff}
+.scale.choices input:checked+span b{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 4px #fff}
+.qedit input[type=checkbox]{width:20px;min-height:20px;height:20px;margin:0}.qedit label.check{white-space:nowrap}
+.answers{display:grid;gap:6px;margin-top:4px;padding:10px 12px;background:var(--bg);border-radius:8px}
+.answers .ahead{font-size:13px;color:var(--quiet);font-weight:600}
+details.answers>summary{cursor:pointer;font-size:14px;color:var(--accent);font-weight:600;min-height:32px;display:flex;align-items:center;gap:6px}
+details.answers>summary .opt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center}
+.arow .akey{font-size:14px;color:var(--quiet);text-align:right}
+.qedit .arow input{min-height:40px}
+.answers .addopt{justify-self:start;min-height:36px;padding:0 12px;font-size:14px}
+.okmsg{color:var(--ok);font-weight:600}.linkbtn{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:0;font:inherit}
+.btn.small{min-height:34px;padding:0 12px;font-size:14px}
+table.resp td,table.resp th{white-space:nowrap;font-size:14px;padding:6px 10px}
+.preview-banner{background:#fff4d6;color:#6b4a00;text-align:center;font-weight:600;padding:8px 12px;margin:0;font-size:14px}
+.answers .reset{justify-self:start;background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:13px;padding:0}
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span><b>체험판</b> · 실제 웹앱과 같은 화면입니다. 입력한 내용은 이 브라우저에만 저장되며 실제 설문으로 쓰이지 않습니다. 로그인 화면은 생략했습니다.</span>
+  <button type="button" id="reset">예시 자료로 초기화</button>
+</div>
+<div class="switch" role="group" aria-label="화면 선택">
+  <button type="button" data-show="admin" aria-pressed="true">담당자 화면 (내부망 PC)</button>
+  <button type="button" data-show="phone" aria-pressed="false">응답자 휴대폰</button>
+</div>
+<div class="stage" id="stage" data-show="admin">
+  <section class="admin-col">
+    <p class="pane-label">담당자 화면 · 구청 내부망 PC</p>
+    <div class="app">
+      <header class="topbar">
+        <span class="brand">행사 QR 설문 <small>관리</small></span>
+        <nav id="nav">
+          <button type="button" data-go="list">설문 목록</button>
+          <button type="button" data-go="new">새 설문</button>
+          <button type="button" data-go="settings">설정</button>
+        </nav>
+      </header>
+      <div class="content" id="admin">불러오는 중…</div>
+    </div>
+  </section>
+  <section class="phone-col">
+    <p class="pane-label">응답자 휴대폰 · 슬라이드의 QR을 찍으면 열리는 화면</p>
+    <div class="device"><div class="screen">
+      <div class="urlbar" id="urlbar"></div>
+      <div class="scrollarea" id="phone"></div>
+    </div></div>
+    <div class="phone-tools">
+      <button type="button" class="btn ghost" id="newdevice">새로 응답하기 (다른 직원)</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="qrcode.js"></script>
+<script>
+{
+const KEY = 'qrs-demo-v1';
+const SAMPLE_BASE = 'https://survey.example';
+const base = () => S.publicBase || SAMPLE_BASE;
+const urlOf = (s) => `${base()}/s/${s.id}`;
+// 실제 웹앱과 같은 주소 규칙(src/address.js)
+function normalizeBase(raw) {
+  const t = String(raw || '').trim(); if (!t) return { error: '주소를 입력해 주세요.' };
+  let u; try { u = new URL(/^[a-z]+:\/\//i.test(t) ? t : `https://${t}`); } catch (e) { return { error: '주소 형식이 맞지 않습니다. 예: https://survey.example.go.kr' }; }
+  if (!['http:', 'https:'].includes(u.protocol)) return { error: '주소는 http:// 또는 https:// 로 시작해야 합니다.' };
+  if (u.username || u.password || u.search || u.hash) return { error: '주소에 아이디·비밀번호·?·# 은 넣을 수 없습니다.' };
+  return { url: `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}` };
+}
+function reach(b) {
+  let h; try { h = new URL(b).hostname.replace(/^\[|\]$/g, ''); } catch (e) { return 'local'; }
+  if (h === 'localhost' || h.endsWith('.localhost') || h === '0.0.0.0' || h === '::1' || /^127\./.test(h)) return 'local';
+  if (/^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || /^169\.254\./.test(h) || h.endsWith('.local') || h.endsWith('.internal') || !h.includes('.')) return 'private';
+  return 'public';
+}
+let justSaved = '';
+const LBL = ['매우 불만족', '불만족', '보통', '만족', '매우 만족'];
+const TYPES = { scale: '5점 척도', choice: '객관식', text: '주관식' };
+const defOpts = (type) => (type === 'scale' ? LBL.slice() : type === 'choice' ? ['선택지 1', '선택지 2'] : []);
+const MIN_GROUP = 3;
+const SMALL = '기타(소수 부서)';
+const TEMPLATE = [
+  ['scale', '이번 행사에 전반적으로 만족하십니까?', true],
+  ['scale', '행사 내용이 업무에 도움이 되었습니까?', true],
+  ['scale', '발표(강의) 내용이 이해하기 쉬웠습니까?', true],
+  ['scale', '행사 시간과 진행 방식이 적절했습니까?', true],
+  ['scale', '행사 장소와 시설이 적절했습니까?', true],
+  ['text', '좋았던 점이나 개선할 점을 자유롭게 적어 주세요.', false],
+];
+const DEPTS = ['기획예산실', '행정지원과', '재무과', '세무과', '민원여권과', '복지지원과', '건축과', '도시과', '환경위생과', '보건소', '동 행정복지센터', '기타'];
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rid = () => Math.random().toString(36).slice(2, 10);
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
+const fmt = (t) => { const d = new Date(t); return `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+let nextQ = 1;
+const mkQs = (list) => list.map(([type, text, required, options]) => ({ id: nextQ++, type, text, required, options: options ? options.slice() : defOpts(type) }));
+
+function seed() {
+  nextQ = 1;
+  const t = today();
+  const s1 = { id: rid(), event_name: '2026년 하반기 성과보고회', event_date: t, event_time: '14:00', place: '구청 대회의실', attendees: 45, closed_at: null, created_at: Date.now(), questions: mkQs(TEMPLATE), responses: [] };
+  const rows = [
+    ['재무과', [5, 5, 4, 4, 5], '부서별 성과 사례를 한자리에서 들을 수 있어 좋았습니다.'],
+    ['재무과', [4, 4, 4, 3, 4], ''],
+    ['세무과', [4, 5, 4, 3, 3], '시간이 조금 길었습니다. 중간에 휴식 시간이 있으면 좋겠습니다.'],
+    ['세무과', [5, 4, 5, 4, 4], ''],
+    ['세무과', [4, 4, 3, 3, 4], '발표 자료를 미리 공유해 주시면 좋겠습니다.'],
+    ['복지지원과', [5, 5, 5, 4, 4], ''],
+    ['복지지원과', [4, 3, 4, 4, 3], '뒷자리에서는 화면 글씨가 잘 안 보였습니다.'],
+    ['복지지원과', [5, 4, 4, 5, 4], ''],
+    ['재무과', [3, 3, 4, 2, 3], '질의응답 시간이 짧았습니다.'],
+    ['도시과', [5, 5, 4, 4, 5], ''],
+    ['보건소', [4, 4, 4, 3, 4], ''],
+    ['세무과', [5, 5, 5, 4, 4], '다른 부서 우수 사례를 업무에 참고하겠습니다.'],
+    ['동 행정복지센터', [4, 4, 5, 4, 3], ''],
+    ['복지지원과', [4, 5, 4, 4, 4], ''],
+  ];
+  const start = new Date(); start.setHours(15, 40, 0, 0);
+  s1.questions.splice(5, 0, ...mkQs([['choice', '다음 보고회에서 더 듣고 싶은 내용은?', true, ['부서별 우수 사례', '업무 혁신 방법', '부서 간 협업 방법']]]));
+  rows.forEach(([dept, sc, text], i) => {
+    const answers = {};
+    s1.questions.forEach((q, k) => { if (q.type === 'scale') answers[q.id] = { score: sc[k] }; else if (q.type === 'choice') answers[q.id] = { score: [1, 2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 1, 2, 1][i] }; else if (text) answers[q.id] = { text }; });
+    s1.responses.push({ id: i + 1, department: dept, submitted_at: start.getTime() + i * 60000, answers });
+  });
+  const old = addDays(t, -40);
+  const s2 = { id: rid(), event_name: '청렴 교육', event_date: old, event_time: '10:00', place: '중회의실', attendees: 30, closed_at: null, created_at: Date.now() - 1, questions: mkQs(TEMPLATE.slice(0, 3).concat([TEMPLATE[5]])), responses: [] };
+  [[5, 4, 4], [4, 4, 5], [4, 3, 4], [5, 5, 5], [3, 4, 4]].forEach((sc, i) => {
+    const answers = {};
+    s2.questions.forEach((q, k) => { if (q.type === 'scale') answers[q.id] = { score: sc[k] }; });
+    s2.responses.push({ id: i + 1, department: ['행정지원과', '행정지원과', '행정지원과', '건축과', '건축과'][i], submitted_at: new Date(old + 'T11:3' + i).getTime(), answers });
+  });
+  return { v: 1, nextQ, departments: DEPTS.slice(), surveys: [s1, s2] };
+}
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1 && Array.isArray(s.surveys)) { nextQ = s.nextQ || 1000; s.surveys.forEach((x) => x.questions.forEach((q) => { if (!Array.isArray(q.options)) q.options = defOpts(q.type); })); return s; } } catch (e) { /* 저장소 없음 */ }
+  return null;
+}
+let S = load() || seed();
+function save() { S.nextQ = nextQ; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 */ } }
+
+const getS = (id) => S.surveys.find((s) => s.id === id);
+function stateOf(s) {
+  if (s.closed_at) return { open: false, reason: 'manual', at: s.closed_at };
+  const [y, m, d] = s.event_date.split('-').map(Number);
+  const auto = new Date(y, m - 1, d + 1).getTime();
+  return Date.now() >= auto ? { open: false, reason: 'auto', at: auto } : { open: true, closesAt: auto };
+}
+const title = (s) => `${s.event_name} 만족도 설문`;
+const eventLine = (s) => [s.event_date + (s.event_time ? ` ${s.event_time}` : ''), s.place].filter(Boolean).join(' · ');
+const badge = (s) => { const st = stateOf(s); return st.open ? '<span class="badge open">응답 받는 중</span>' : `<span class="badge closed">마감 ${st.reason === 'manual' ? '(수동)' : '(자동)'}</span>`; };
+const r2 = (n) => Math.round(n * 100) / 100;
+
+function compute(s) {
+  const scaleQs = s.questions.filter((q) => q.type === 'scale');
+  const per = s.questions.map((q) => {
+    if (q.type === 'scale') {
+      const sc = s.responses.map((r) => r.answers[q.id]?.score).filter(Number.isInteger);
+      return { q, count: sc.length, avg: sc.length ? r2(sc.reduce((a, b) => a + b, 0) / sc.length) : null, dist: [1, 2, 3, 4, 5].map((v) => sc.filter((x) => x === v).length) };
+    }
+    if (q.type === 'choice') {
+      const pk = s.responses.map((r) => r.answers[q.id]?.score).filter((v) => Number.isInteger(v) && v >= 1 && v <= q.options.length);
+      return { q, count: pk.length, dist: q.options.map((_, k) => pk.filter((v) => v === k + 1).length) };
+    }
+    const ops = s.responses.filter((r) => r.answers[q.id]?.text).map((r) => ({ r, q, text: r.answers[q.id].text }));
+    return { q, count: ops.length, opinions: ops };
+  });
+  const all = s.responses.flatMap((r) => scaleQs.map((q) => r.answers[q.id]?.score).filter(Number.isInteger));
+  const overall = all.length ? r2(all.reduce((a, b) => a + b, 0) / all.length) : null;
+  const byD = new Map();
+  s.responses.forEach((r) => { if (!byD.has(r.department)) byD.set(r.department, []); byD.get(r.department).push(r); });
+  const groups = new Map();
+  for (const [d, rs] of byD) { const k = rs.length < MIN_GROUP ? SMALL : d; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(...rs); }
+  const dept = [...groups].map(([name, rs]) => {
+    const sc = rs.flatMap((r) => scaleQs.map((q) => r.answers[q.id]?.score).filter(Number.isInteger));
+    return { name, count: rs.length, avg: sc.length ? r2(sc.reduce((a, b) => a + b, 0) / sc.length) : null, hidden: name === SMALL && rs.length < MIN_GROUP };
+  }).sort((a, b) => (a.name === SMALL) - (b.name === SMALL) || b.count - a.count);
+  return { s, per, overall, dept, total: s.responses.length, rate: s.attendees ? s.responses.length / s.attendees : null };
+}
+
+function qrSvg(text) {
+  if (typeof qrcode !== 'function') return '<span class="hint">QR을 불러오지 못했습니다</span>';
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
+
+// ---------- 관리 화면 ----------
+let view = { name: 'result', id: S.surveys[0]?.id };
+let editQs = null, dirty = false, formErr = '', infoDraft = null, deptErr = '';
+
+function go(name, id) {
+  dirty = false;
+  view = { name, id }; editQs = null; formErr = ''; justSaved = ''; infoDraft = null; deptErr = '';
+  if (id && getS(id)) { phoneSurvey = id; resetPhone(false); }
+  renderAdmin(); renderPhone();
+}
+
+function infoFields(s = {}) {
+  return `<label>행사명<input id="f-name" maxlength="100" value="${esc(s.event_name)}" placeholder="예: 2026년 하반기 성과보고회"></label>
+    <div class="row3">
+      <label>날짜<input id="f-date" type="date" value="${esc(s.event_date || today())}"></label>
+      <label>시간 <span class="opt">(선택)</span><input id="f-time" type="time" value="${esc(s.event_time)}"></label>
+      <label>참석 인원 <span class="opt">(선택, 응답률 계산)</span><input id="f-att" type="number" min="1" max="10000" value="${esc(s.attendees ?? '')}"></label>
+    </div>
+    <label>장소 <span class="opt">(선택)</span><input id="f-place" maxlength="100" value="${esc(s.place)}" placeholder="예: 구청 대회의실"></label>`;
+}
+function readInfo() {
+  const i = { event_name: $('f-name').value.trim(), event_date: $('f-date').value, event_time: $('f-time').value, place: $('f-place').value.trim(), attendees: $('f-att').value ? Number($('f-att').value) : null };
+  // 실제 웹앱과 같은 안내. 오류가 나도 입력값(draft)은 화면에 그대로 남긴다.
+  if (!i.event_name) return { draft: i, error: '행사명을 입력해 주세요.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.event_date)) return { draft: i, error: '날짜를 확인해 주세요. 예: 2026-12-18' };
+  if (i.attendees != null && !(Number.isInteger(i.attendees) && i.attendees > 0 && i.attendees <= 10000)) return { draft: i, error: '참석 인원은 1~10000 사이의 숫자로 적어 주세요.' };
+  return { info: i };
+}
+
+function qrPanel(s, extra = '') {
+  const url = urlOf(s), where = S.publicBase ? reach(base()) : 'sample';
+  const status = {
+    sample: '<p class="warn">체험판 예시 주소라 휴대폰으로 찍어도 열리지 않습니다. 설정에서 실제 응답 화면 주소를 넣으면 그 주소로 QR이 만들어집니다. 체험판에서는 오른쪽 휴대폰이 이 QR을 찍은 화면입니다.</p>',
+    local: '<p class="error">이 QR은 휴대폰에서 열리지 않습니다. QR 주소가 컴퓨터 자신을 가리킵니다. <button class="linkbtn" data-go="settings">설정에서 주소 바꾸기</button></p>',
+    private: '<p class="warn">내부망 주소입니다. 구청 와이파이 등 같은 내부망에 연결된 휴대폰에서만 열립니다. 행사 전에 휴대폰으로 직접 찍어 확인해 주세요.</p>',
+    public: '<p class="hint">행사 전에 휴대폰으로 QR을 직접 찍어 응답 화면이 열리는지 확인해 주세요.</p>',
+  }[where];
+  const msg = justSaved === 'new' ? '이 QR은 바로 쓸 수 있습니다. 문항을 고쳐도 QR은 바뀌지 않습니다.'
+    : justSaved ? '행사 정보를 저장했습니다. 이 QR을 발표 마지막 슬라이드에 넣어 주세요. 행사 정보나 문항을 고쳐도 QR은 바뀌지 않습니다.' : '';
+  return `<section class="card qr" id="qr-panel">
+    <div class="qrbox">${qrSvg(url)}</div>
+    <div>
+      <h2>QR코드</h2>
+      ${msg ? `<p class="okmsg">${esc(msg)}</p>` : '<p class="hint">발표 마지막 슬라이드에 넣어 주세요.</p>'}
+      <p><code id="surl">${esc(url)}</code></p>
+      ${status}
+      <p class="btnrow"><button class="btn" data-act="slide">슬라이드용 이미지 내려받기</button><button class="btn ghost" data-act="qrpng">QR만 내려받기</button><button class="btn ghost" data-act="copy" data-sel="#surl">주소 복사</button></p>
+      ${extra}
+    </div>
+  </section>`;
+}
+
+let respMsg = '';
+const ansText = (q, a) => {
+  if (!a) return '-';
+  if (q.type === 'scale') return a.score ?? '-';
+  if (q.type === 'choice') return q.options[a.score - 1] ?? '-';
+  const t = (a.text || '').replace(/\s+/g, ' ').trim();
+  return t ? (t.length > 30 ? t.slice(0, 30) + '…' : t) : '-';
+};
+function showPane(name) {
+  $('stage').dataset.show = name;
+  document.querySelectorAll('.switch button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.show === name)));
+}
+const views = {
+  list() {
+    const list = S.surveys.slice().sort((a, b) => b.event_date.localeCompare(a.event_date) || b.created_at - a.created_at);
+    return `<div class="pagehead"><h1>설문 목록</h1><button class="btn" data-go="new">새 설문 만들기</button></div>
+      ${list.length ? `<div class="scroll"><table class="list"><thead><tr><th>행사명</th><th>일시</th><th>장소</th><th class="num">응답</th><th>상태</th></tr></thead><tbody>
+      ${list.map((s) => `<tr><td class="name"><button class="linkish" data-go="result" data-id="${esc(s.id)}">${esc(s.event_name)}</button></td><td data-label="일시">${esc(s.event_date)} ${esc(s.event_time)}</td><td data-label="장소">${esc(s.place) || '-'}</td><td class="num" data-label="응답">${s.responses.length}${s.attendees ? ` / ${s.attendees}` : ''}</td><td>${badge(s)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<section class="card"><p>아직 만든 설문이 없습니다.</p></section>'}`;
+  },
+  new() {
+    return `<div class="pagehead"><h1>새 설문 만들기</h1></div>
+      <div class="card stack-form">
+        ${formErr ? `<p class="error" role="alert">${esc(formErr)}</p>` : ''}
+        ${infoFields(infoDraft || {})}
+        <fieldset class="choice"><legend>시작 문항</legend>
+          <label class="check"><input type="radio" name="start" value="template" checked> 표준 만족도 템플릿 (${TEMPLATE.length}문항)</label>
+          <label class="check"><input type="radio" name="start" value="copy"> 지난 설문 문항 복사</label>
+          <select id="f-copy" aria-label="복사할 설문">${S.surveys.map((s) => `<option value="${esc(s.id)}">${esc(s.event_date)} ${esc(s.event_name)}</option>`).join('') || '<option value="">지난 설문 없음</option>'}</select>
+        </fieldset>
+        <p class="hint">행사 당일 자정에 자동 마감됩니다. 만든 뒤 문항을 고칠 수 있습니다.</p>
+        <button class="btn" data-act="create">만들고 문항 편집하기</button>
+      </div>
+      <details class="card"><summary>표준 템플릿 문항 보기</summary><ol>${TEMPLATE.map(([t, x]) => `<li>${esc(x)} <span class="opt">${TYPES[t]}</span></li>`).join('')}</ol></details>`;
+  },
+  edit() {
+    const s = getS(view.id); if (!s) return views.list();
+    const locked = s.responses.length > 0;
+    if (!editQs) editQs = s.questions.map((q) => ({ ...q, options: q.options.slice() }));
+    return `<div class="pagehead"><h1>${esc(title(s))}</h1><button class="btn ghost" data-go="result" data-id="${esc(s.id)}">결과·QR 보기</button></div>
+      <div class="card stack-form"><h2>행사 정보</h2>
+        ${formErr ? `<p class="error" role="alert">${esc(formErr)}</p>` : ''}
+        ${infoFields(infoDraft || s)}
+        <button class="btn" data-act="saveinfo">행사 정보 저장하고 QR 만들기</button></div>
+      <section class="card" id="questions">
+        <h2>문항 <span class="opt" id="qcount"></span></h2>
+        ${justSaved === 'new' ? '<p class="okmsg">설문을 만들었습니다. 행사에 맞게 문항을 고치고 「문항 저장」을 누른 뒤, 아래 QR을 발표 마지막 슬라이드에 넣어 주세요.</p>' : ''}
+        ${locked ? `<p class="warn">응답 ${s.responses.length}건이 들어와 문항 추가·삭제·순서·유형·답변 개수는 바꿀 수 없습니다. 질문과 답변의 <b>문구</b>는 고칠 수 있으며, 이미 받은 응답도 고친 문구로 집계됩니다.</p>` : '<p class="hint">질문과 답변 문구를 직접 고칠 수 있습니다. 5점 척도는 점수별 답변 문구를, 객관식은 선택지를 바꿀 수 있습니다. 6~10문항을 권장합니다. 첫 화면에서 응답자의 소속(부서)은 자동으로 묻습니다.</p>'}
+        <div id="editor"></div>
+        <div class="toolbar">${locked ? '' : '<button class="btn ghost" data-act="add" data-type="scale">+ 5점 척도 문항</button><button class="btn ghost" data-act="add" data-type="choice">+ 객관식 문항</button><button class="btn ghost" data-act="add" data-type="text">+ 주관식 문항</button>'}<span class="spacer"></span><button class="btn ghost" data-act="preview">휴대폰 화면 미리보기</button><span id="savemsg" class="hint" role="status"></span><button class="btn" data-act="saveqs">문항 저장</button></div>
+      </section>
+      ${qrPanel(s)}`;
+  },
+  result() {
+    const s = getS(view.id); if (!s) return views.list();
+    const st = compute(s), state = stateOf(s);
+    const stateLine = state.open ? `${fmt(state.closesAt)} 자동 마감 예정` : `${fmt(state.at)} ${state.reason === 'manual' ? '수동 마감' : '자동 마감'}`;
+    const canReopen = state.reason === 'manual' && stateOf({ ...s, closed_at: null }).open;
+    const qb = st.per.map((p, i) => {
+      if (p.q.type === 'scale') {
+        const max = Math.max(1, ...p.dist);
+        return `<article class="qres"><h3><span class="qno">Q${i + 1}</span>${esc(p.q.text)}</h3>
+          <p class="avg"><b>${p.avg != null ? p.avg.toFixed(1) : '–'}</b> / 5 <span class="hint">응답 ${p.count}명</span></p>
+          <div class="bars">${[5, 4, 3, 2, 1].map((v) => `<div class="bar wide"><span class="lbl">${v}점 · ${esc(p.q.options[v - 1])}</span><span class="track"><span style="width:${(p.dist[v - 1] / max) * 100}%"></span></span><span class="cnt">${p.dist[v - 1]}</span></div>`).join('')}</div></article>`;
+      }
+      if (p.q.type === 'choice') {
+        const max = Math.max(1, ...p.dist);
+        return `<article class="qres"><h3><span class="qno">Q${i + 1}</span>${esc(p.q.text)} <span class="opt">객관식</span></h3>
+          <p class="avg"><span class="hint">응답 ${p.count}명</span></p>
+          <div class="bars">${p.q.options.map((o, k) => `<div class="bar wide"><span class="lbl">${esc(o)}</span><span class="track"><span style="width:${(p.dist[k] / max) * 100}%"></span></span><span class="cnt">${p.dist[k]}</span></div>`).join('')}</div></article>`;
+      }
+      return `<article class="qres"><h3><span class="qno">Q${i + 1}</span>${esc(p.q.text)} <span class="hint">의견 ${p.count}건</span></h3>
+        ${p.opinions.length ? `<ul class="opinions">${p.opinions.map((o) => `<li><p>${esc(o.text)}</p></li>`).join('')}</ul>` : '<p class="hint">아직 의견이 없습니다.</p>'}</article>`;
+    }).join('');
+    const dept = st.dept.length ? `<div class="scroll"><table><thead><tr><th>소속</th><th class="num">응답 수</th><th>평균 만족도</th></tr></thead><tbody>
+      ${st.dept.map((d) => `<tr><td>${esc(d.name)}</td><td class="num">${d.hidden ? `${MIN_GROUP}명 미만` : d.count}</td><td>${d.hidden || d.avg == null ? '<span class="hint">표시 안 함</span>' : `<span class="inbar"><span style="width:${(d.avg / 5) * 100}%"></span></span> ${d.avg.toFixed(1)}`}</td></tr>`).join('')}
+      </tbody></table></div><p class="hint">응답자가 ${MIN_GROUP}명 미만인 부서는 개인이 드러나지 않도록 "${SMALL}"로 묶어 표시합니다.</p>` : '<p class="hint">아직 응답이 없습니다.</p>';
+    return `<div class="pagehead">
+        <div><h1>${esc(title(s))}</h1><p class="sub">${esc(eventLine(s))} · ${badge(s)} <span class="hint">${esc(stateLine)}</span></p></div>
+        <div class="actions"><button class="btn ghost" data-go="edit" data-id="${esc(s.id)}">설문 편집</button><button class="btn" data-act="xlsx">엑셀 내려받기</button></div>
+      </div>
+      <div class="grid2">
+        <section class="card"><div class="kpis">
+          <div><span>응답 수</span><b>${st.total}<small>명</small></b></div>
+          <div><span>응답률</span><b>${st.rate != null ? `${Math.round(st.rate * 100)}<small>%</small>` : '<small>참석 인원 입력 시</small>'}</b>${st.rate != null ? `<em>참석 ${s.attendees}명 기준</em>` : ''}</div>
+          <div><span>전체 평균 만족도</span><b>${st.overall != null ? st.overall.toFixed(1) : '–'}<small> / 5</small></b></div>
+        </div></section>
+        ${qrPanel(s, state.open ? '<button class="btn danger" data-act="close">지금 마감하기</button>' : canReopen ? '<button class="btn ghost" data-act="reopen">마감 취소</button>' : '')}
+      </div>
+      <section class="card"><h2>문항별 결과</h2>${qb}</section>
+      <section class="card"><h2>소속별 보기</h2>${dept}</section>
+      <details class="card" id="responses"${respMsg ? ' open' : ''}><summary style="cursor:pointer"><b>응답 목록 (${st.total}건)</b> <span class="hint">시험 응답이나 잘못 들어간 응답 지우기</span></summary>
+        ${respMsg ? `<p class="okmsg" role="status">${esc(respMsg)}</p>` : ''}
+        ${st.total ? `<div class="scroll" style="margin-top:10px"><table class="resp"><thead><tr><th class="num">번호</th><th>제출 시각</th>${s.questions.map((q, i) => `<th title="${esc(q.text)}">Q${i + 1}</th>`).join('')}<th></th></tr></thead><tbody>
+        ${s.responses.map((r, k) => `<tr><td class="num">${k + 1}</td><td>${esc(fmt(r.submitted_at))}</td>${s.questions.map((q) => `<td>${esc(ansText(q, r.answers[q.id]))}</td>`).join('')}<td><button class="btn danger small" data-act="delresp" data-k="${k}">삭제</button></td></tr>`).join('')}
+        </tbody></table></div><p class="hint">번호는 엑셀 「응답 원자료」의 응답번호와 같습니다. 응답을 모두 지우면 문항 추가·삭제 잠금이 풀립니다. 소속은 이 목록에 보이지 않습니다.</p>` : '<p class="hint">아직 응답이 없습니다.</p>'}
+      </details>
+      <details class="card"><summary style="color:var(--danger);cursor:pointer;font-weight:600">설문 삭제</summary>
+        <div class="stack-form" style="margin-top:12px"><p>설문과 응답 ${st.total}건이 모두 지워집니다. 확인을 위해 행사명 <b>${esc(s.event_name)}</b>을(를) 그대로 입력해 주세요.</p>
+        <input id="f-del" autocomplete="off" aria-label="행사명 확인"><button class="btn danger" data-act="delete">삭제</button></div></details>`;
+  },
+  settings() {
+    const where = S.publicBase ? reach(base()) : 'sample';
+    return `<div class="pagehead"><h1>설정</h1></div>
+      <div class="card stack-form"><h2>응답 화면 주소 (QR코드에 들어가는 주소)</h2>
+        <p class="hint">직원 휴대폰에서 열리는 응답 화면의 주소입니다. 정보통신 부서에서 응답 화면을 공개한 주소를 넣어 주세요.</p>
+        <label>주소<input id="f-base" value="${esc(S.publicBase || '')}" placeholder="https://survey.example.go.kr" autocomplete="off" inputmode="url"></label>
+        ${formErr ? `<p class="error">${esc(formErr)}</p>` : ''}
+        ${{ sample: '<p class="warn">아직 주소를 넣지 않아 체험판 예시 주소로 QR을 만듭니다.</p>', local: '<p class="error">컴퓨터 자신을 가리키는 주소라 휴대폰에서 열리지 않습니다.</p>', private: '<p class="warn">내부망 주소입니다. 같은 내부망(구청 와이파이 등)에 연결된 휴대폰에서만 열립니다.</p>', public: '<p class="okmsg">인터넷 주소입니다. 어느 휴대폰에서나 열립니다.</p>' }[where]}
+        <p class="hint">주소를 바꾸면 이미 출력하거나 슬라이드에 넣은 QR은 예전 주소를 가리키므로 다시 내려받아야 합니다.</p>
+        <button class="btn" data-act="savebase">주소 저장</button></div>
+      <div class="card stack-form"><h2>소속(부서) 목록</h2>
+        <p class="hint">응답 첫 화면에 나오는 선택지입니다. 한 줄에 한 부서씩 적어 주세요. 아래 목록은 예시입니다.</p>
+        ${deptErr ? `<p class="error" role="alert">${esc(deptErr)}</p>` : ''}
+        <textarea id="f-depts" rows="13">${esc(S.departments.join('\n'))}</textarea>
+        <button class="btn" data-act="savedepts">저장</button></div>
+      <div class="card"><h2>비밀번호 바꾸기</h2><p class="hint">실제 웹앱에서는 담당자 1명이 비밀번호로 로그인합니다. 체험판에서는 생략했습니다.</p></div>`;
+  },
+};
+
+function renderAdmin() {
+  $('admin').innerHTML = views[view.name]();
+  document.querySelectorAll('#nav [data-go]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.go === view.name || (view.name !== 'new' && view.name !== 'settings' && b.dataset.go === 'list'))));
+  if (view.name === 'edit') renderEditor();
+}
+
+function answersHtml(q, locked) {
+  if (q.type === 'text') return '';
+  if (q.type === 'scale') {
+    const rows = [4, 3, 2, 1, 0].map((k) => `<div class="arow"><span class="akey">${k + 1}점</span><input class="aopt" data-k="${k}" maxlength="30" value="${esc(q.options[k])}" aria-label="${k + 1}점 답변 문구"><span></span></div>`).join('');
+    return `<details class="answers"${q.open ? ' open' : ''}><summary>답변 문구 수정 <span class="opt">${esc(q.options.slice().reverse().join(' · '))}</span></summary>${rows}<button type="button" class="reset" data-act="resetopts">기본 문구로 되돌리기</button></details>`;
+  }
+  const rows = q.options.map((o, k) => `<div class="arow"><span class="akey">${k + 1}</span><input class="aopt" data-k="${k}" maxlength="100" value="${esc(o)}" aria-label="선택지 ${k + 1}">${locked ? '<span></span>' : `<button type="button" class="icon del" data-act="delopt" data-k="${k}" aria-label="선택지 ${k + 1} 삭제"${q.options.length <= 2 ? ' disabled' : ''}>✕</button>`}</div>`).join('');
+  return `<div class="answers"><span class="ahead">선택지 (하나만 고름)</span>${rows}${locked ? '' : `<button type="button" class="btn ghost addopt" data-act="addopt"${q.options.length >= 10 ? ' disabled' : ''}>+ 선택지 추가</button>`}</div>`;
+}
+function renderEditor() {
+  const root = $('editor'); if (!root) return;
+  const s = getS(view.id), locked = s.responses.length > 0;
+  root.innerHTML = editQs.map((q, i) => `<div class="qedit" data-i="${i}"><span class="qno">${i + 1}</span>
+    <div class="qbody"><input class="qtext" aria-label="문항 ${i + 1} 질문" maxlength="200" placeholder="질문을 입력하세요" value="${esc(q.text)}">
+      <div class="qmeta"><select class="qtype" aria-label="유형"${locked ? ' disabled' : ''}>${Object.keys(TYPES).map((t) => `<option value="${t}"${q.type === t ? ' selected' : ''}>${TYPES[t]}</option>`).join('')}</select>
+      <label class="check"><input type="checkbox" class="qreq"${q.required ? ' checked' : ''}> 필수</label></div>
+      ${answersHtml(q, locked)}</div>
+    ${locked ? '' : `<div class="qbtns"><button class="icon" data-act="up" aria-label="위로"${i === 0 ? ' disabled' : ''}>↑</button><button class="icon" data-act="down" aria-label="아래로"${i === editQs.length - 1 ? ' disabled' : ''}>↓</button><button class="icon del" data-act="del" aria-label="문항 삭제">✕</button></div>`}</div>`).join('');
+  const c = $('qcount'), warn = editQs.length < 6 || editQs.length > 10;
+  c.className = warn ? 'opt warnish' : 'opt';
+  c.textContent = `${editQs.length}문항${warn ? ' · 6~10문항 권장' : ''}`;
+}
+// 실제 웹앱의 저장 규칙과 같다(src/questions.js)
+function checkQs(list, existing, locked) {
+  if (!list.length) return '문항이 한 개 이상 있어야 합니다';
+  for (const [i, q] of list.entries()) {
+    const n = i + 1, o = q.options.map((x) => String(x).trim());
+    if (!q.text.trim()) return `${n}번 문항의 질문이 비어 있습니다`;
+    if (q.type !== 'text' && o.some((x) => !x)) return `${n}번 문항에 비어 있는 답변이 있습니다`;
+    if (q.type === 'choice' && (o.length < 2 || o.length > 10)) return `${n}번 문항: 선택지는 2~10개여야 합니다`;
+    if (q.type === 'choice' && new Set(o).size !== o.length) return `${n}번 문항에 같은 선택지가 두 번 있습니다`;
+  }
+  if (locked && !(list.length === existing.length && list.every((q, i) => q.id === existing[i].id && q.type === existing[i].type && q.options.length === existing[i].options.length)))
+    return '응답이 들어온 뒤에는 문항 추가·삭제·순서·유형·답변 개수를 바꿀 수 없습니다';
+  return '';
+}
+
+let downloads = null;
+(async () => { try { downloads = await window.claude?.use?.('downloads'); } catch (e) { downloads = null; } })();
+// claude.ai 안에서는 그 기능으로, 일반 웹(Vercel 등)에서는 브라우저 내려받기로 저장한다.
+async function saveFile(filename, data) {
+  if (downloads) {
+    try { await downloads.save({ filename, data }); } catch (e) { if (e?.code !== 'declined') toast('파일을 저장하지 못했습니다.'); }
+    return;
+  }
+  const blob = data instanceof Blob ? data : new Blob([data], { type: filename.endsWith('.xlsx') ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/octet-stream' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast('내려받았습니다: ' + filename);
+}
+let excelP;
+function loadExcel() {
+  excelP ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'exceljs.min.js'; sc.onload = () => ok(window.ExcelJS); sc.onerror = () => { excelP = null; no(new Error('load')); }; document.head.appendChild(sc); });
+  return excelP;
+}
+async function exportXlsx(s) {
+  toast('엑셀 파일을 만드는 중…');
+  let X; try { X = await loadExcel(); } catch (e) { toast('엑셀 도구를 불러오지 못했습니다.'); return; }
+  const st = compute(s), wb = new X.Workbook();
+  const head = (ws) => { ws.getRow(1).font = { bold: true }; ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F4F6' } }; ws.views = [{ state: 'frozen', ySplit: 1 }]; };
+  const a = wb.addWorksheet('문항별 요약');
+  a.columns = [['번호', 6], ['문항', 48], ['유형', 10], ['응답 수', 9], ['평균(5점)', 10], ['1점', 7], ['2점', 7], ['3점', 7], ['4점', 7], ['5점', 7], ['답변별 응답 수', 60]].map(([header, width]) => ({ header, width })); head(a);
+  st.per.forEach((p, i) => a.addRow(p.q.type === 'scale' ? [i + 1, p.q.text, '5점 척도', p.count, p.avg, ...p.dist, p.q.options.map((o, k) => `${k + 1}점 ${o} ${p.dist[k]}명`).join(', ')]
+    : p.q.type === 'choice' ? [i + 1, p.q.text, '객관식', p.count, null, null, null, null, null, null, p.q.options.map((o, k) => `${o} ${p.dist[k]}명`).join(', ')] : [i + 1, p.q.text, '주관식', p.count]));
+  a.addRow([]); a.addRow(['', '행사', `${s.event_name} (${eventLine(s)})`]); a.addRow(['', '응답 수', st.total]);
+  if (st.rate != null) a.addRow(['', '응답률', `${Math.round(st.rate * 100)}% (참석 ${s.attendees}명)`]); a.addRow(['', '전체 평균 만족도', st.overall]);
+  const b = wb.addWorksheet('응답 원자료');
+  b.columns = [{ header: '응답번호', width: 9 }, { header: '제출 시각', width: 17 }, { header: '소속', width: 16 }, ...s.questions.map((q, i) => ({ header: `Q${i + 1}. ${q.text}`, width: q.type === 'text' ? 40 : q.type === 'choice' ? 20 : 14 }))]; head(b);
+  s.responses.forEach((r, i) => b.addRow([i + 1, fmt(r.submitted_at), r.department, ...s.questions.map((q) => { const x = r.answers[q.id]; return q.type === 'scale' ? x?.score ?? null : q.type === 'choice' ? (x?.score ? q.options[x.score - 1] ?? '' : '') : x?.text ?? ''; })]));
+  const c = wb.addWorksheet('소속별'); c.columns = [{ header: '소속', width: 20 }, { header: '응답 수', width: 9 }, { header: '평균(5점)', width: 10 }]; head(c);
+  st.dept.forEach((d) => c.addRow([d.name, d.hidden ? `${MIN_GROUP}명 미만` : d.count, d.hidden ? null : d.avg]));
+  const d = wb.addWorksheet('주관식 의견'); d.columns = [{ header: '문항', width: 36 }, { header: '의견', width: 60 }]; head(d);
+  st.per.forEach((p) => (p.opinions || []).forEach((o) => d.addRow([p.q.text, o.text])));
+  const buf = await wb.xlsx.writeBuffer();
+  await saveFile(`설문결과_${s.event_date}_${s.event_name}.xlsx`, new Uint8Array(buf));
+}
+async function exportQr(s) {
+  if (typeof qrcode !== 'function') { toast('QR 도구를 불러오지 못했습니다.'); return; }
+  const q = qrcode(0, 'M'); q.addData(urlOf(s)); q.make();
+  const n = q.getModuleCount(), m = 2, cell = Math.floor(1024 / (n + m * 2)), size = cell * (n + m * 2);
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + m) * cell, (r + m) * cell, cell, cell);
+  const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+  await saveFile(`QR_${s.event_date}_${s.id}.png`, blob);
+}
+// 슬라이드용 이미지(16:9, 1920×1080): 제목·일시·QR·안내 문구
+async function exportSlide(s) {
+  if (typeof qrcode !== 'function') { toast('QR 도구를 불러오지 못했습니다.'); return; }
+  const q = qrcode(0, 'M'); q.addData(urlOf(s)); q.make();
+  const W = 1920, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), font = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#1f5fbf'; g.fillRect(0, 0, W, 16);
+  g.textAlign = 'center'; g.fillStyle = '#1b1f24';
+  let size = 72; const t = title(s);
+  do { g.font = `700 ${size}px ${font}`; size -= 4; } while (g.measureText(t).width > W - 200 && size > 36);
+  g.fillText(t, W / 2, 150);
+  g.font = `400 38px ${font}`; g.fillStyle = '#5c6470'; g.fillText(eventLine(s), W / 2, 215);
+  const n = q.getModuleCount(), cell = Math.floor(640 / (n + 4)), qs = cell * (n + 4), x0 = Math.round((W - qs) / 2), y0 = Math.round(260 + (640 - qs) / 2);
+  g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(x0 + (c + 2) * cell, y0 + (r + 2) * cell, cell, cell);
+  g.font = `700 46px ${font}`; g.fillStyle = '#1b1f24'; g.fillText('휴대폰 카메라로 QR코드를 찍어 설문에 참여해 주세요', W / 2, 970);
+  g.font = `400 28px ${font}`; g.fillStyle = '#5c6470'; g.fillText(urlOf(s), W / 2, 1030);
+  const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+  await saveFile(`QR_slide_${s.event_date}_${s.id}.png`, blob);
+}
+
+$('admin').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, s = getS(view.id);
+  if (act === 'create') {
+    const { info, error, draft } = readInfo(); if (error) { formErr = error; infoDraft = draft; renderAdmin(); return; }
+    let qs = TEMPLATE.map(([type, text, required]) => ({ type, text, required, options: defOpts(type) }));
+    const mode = document.querySelector('input[name=start]:checked').value, from = getS($('f-copy').value);
+    if (mode === 'copy' && from) qs = from.questions.map(({ type, text, required, options }) => ({ type, text, required, options: (options || defOpts(type)).slice() }));
+    const ns = { id: rid(), ...info, closed_at: null, created_at: Date.now(), questions: qs.map((q) => ({ id: nextQ++, ...q })), responses: [] };
+    S.surveys.push(ns); save(); go('edit', ns.id); justSaved = 'new'; renderAdmin(); $('questions').scrollIntoView({ block: 'start' }); return;
+  }
+  if (act === 'saveinfo') {
+    const { info, error, draft } = readInfo(); formErr = error || ''; infoDraft = error ? draft : null;
+    if (info) { Object.assign(s, info); save(); justSaved = '1'; }
+    const keep = editQs; renderAdmin(); editQs = keep; renderEditor(); renderPhone();
+    if (info) $('qr-panel').scrollIntoView({ block: 'center' });
+    return;
+  }
+  if (act === 'add') { if (editQs.length >= 20) return toast('문항은 20개까지입니다'); editQs.push({ id: null, type: b.dataset.type, text: '', required: b.dataset.type !== 'text', options: defOpts(b.dataset.type) }); dirty = true; renderEditor(); const ins = document.querySelectorAll('.qtext'); ins[ins.length - 1].focus(); $('savemsg').textContent = '저장하지 않은 변경이 있습니다'; return; }
+  if (['up', 'down', 'del', 'addopt', 'delopt', 'resetopts'].includes(act)) {
+    const i = +b.closest('.qedit').dataset.i, q = editQs[i];
+    if (act === 'addopt' && q.options.length < 10) q.options.push('');
+    if (act === 'delopt' && q.options.length > 2) q.options.splice(+b.dataset.k, 1);
+    if (act === 'resetopts') q.options = defOpts('scale');
+    if (act === 'up') editQs.splice(i - 1, 0, editQs.splice(i, 1)[0]);
+    if (act === 'down') editQs.splice(i + 1, 0, editQs.splice(i, 1)[0]);
+    if (act === 'del') editQs.splice(i, 1);
+    dirty = true; renderEditor(); $('savemsg').textContent = '저장하지 않은 변경이 있습니다';
+    if (act === 'addopt') document.querySelector(`.qedit[data-i="${i}"] .aopt[data-k="${q.options.length - 1}"]`)?.focus();
+    return;
+  }
+  if (act === 'saveqs') {
+    const msg = $('savemsg');
+    const err = checkQs(editQs, s.questions, s.responses.length > 0);
+    if (err) { msg.textContent = err; return; }
+    s.questions = editQs.map((q) => ({ id: q.id || nextQ++, type: q.type, text: q.text.trim(), required: !!q.required, options: q.type === 'text' ? [] : q.options.map((x) => String(x).trim()) }));
+    editQs = s.questions.map((q, k) => ({ ...q, options: q.options.slice(), open: editQs[k]?.open })); dirty = false; save(); renderEditor(); $('savemsg').textContent = '저장했습니다';
+    resetPhone(false); renderPhone(); return;
+  }
+  if (act === 'preview') {
+    if (dirty && !confirm('저장하지 않은 변경이 있습니다. 미리보기는 저장된 문항으로 보입니다. 「문항 저장」을 먼저 누르려면 취소를 누르세요.')) return;
+    phoneSurvey = s.id; resetPhone(true); renderPhone(); $('phone').scrollTop = 0; showPane('phone');
+    toast('오른쪽 휴대폰이 미리보기로 바뀌었습니다. 제출해도 저장되지 않습니다.'); return;
+  }
+  if (act === 'delresp') {
+    const k = +b.dataset.k;
+    if (!confirm(`${k + 1}번 응답을 지울까요? 지운 응답은 결과와 엑셀에서 빠지며 되돌릴 수 없습니다.`)) return;
+    s.responses.splice(k, 1); save(); respMsg = '응답 1건을 지웠습니다. 결과와 엑셀에 바로 반영됩니다.'; renderAdmin(); respMsg = '';
+    document.getElementById('responses')?.scrollIntoView({ block: 'start' }); return;
+  }
+  if (act === 'close') { s.closed_at = Date.now(); save(); renderAdmin(); renderPhone(); toast('설문을 마감했습니다'); return; }
+  if (act === 'reopen') { s.closed_at = null; save(); renderAdmin(); renderPhone(); return; }
+  if (act === 'delete') { if ($('f-del').value !== s.event_name) return toast('행사명이 맞지 않습니다'); S.surveys = S.surveys.filter((x) => x !== s); save(); phoneSurvey = S.surveys[0]?.id; resetPhone(false); go('list'); toast('설문을 삭제했습니다'); return; }
+  if (act === 'savedepts') {
+    const l = [...new Set($('f-depts').value.split('\n').map((x) => x.trim()).filter(Boolean))];
+    if (!l.length) { deptErr = '부서를 1개 이상 입력해 주세요. 한 줄에 한 부서씩 적습니다. 기존 목록은 바꾸지 않았습니다.'; renderAdmin(); return; }
+    deptErr = ''; S.departments = l; save(); renderPhone(); renderAdmin(); toast('부서 목록을 저장했습니다'); return;
+  }
+  if (act === 'copy') { const t = document.querySelector(b.dataset.sel)?.textContent || ''; try { await navigator.clipboard.writeText(t); toast('복사했습니다'); } catch (err) { toast('복사하지 못했습니다. 글자를 직접 선택해 복사해 주세요.'); } return; }
+  if (act === 'xlsx') return exportXlsx(s);
+  if (act === 'qrpng') return exportQr(s);
+  if (act === 'slide') return exportSlide(s);
+  if (act === 'savebase') {
+    const { url, error } = normalizeBase($('f-base').value);
+    formErr = error || '';
+    if (url) { S.publicBase = url === SAMPLE_BASE ? '' : url; save(); toast('응답 화면 주소를 저장했습니다'); renderPhone(); }
+    renderAdmin(); formErr = ''; return;
+  }
+});
+$('admin').addEventListener('input', (e) => {
+  const row = e.target.closest('.qedit'); if (!row) return;
+  const q = editQs[+row.dataset.i];
+  if (e.target.classList.contains('qtext')) q.text = e.target.value;
+  else if (e.target.classList.contains('aopt')) q.options[+e.target.dataset.k] = e.target.value;
+  else return;
+  dirty = true; const m = $('savemsg'); if (m) m.textContent = '저장하지 않은 변경이 있습니다';
+});
+$('admin').addEventListener('toggle', (e) => {
+  if (!e.target.matches?.('details.answers')) return;
+  const row = e.target.closest('.qedit'); if (row) editQs[+row.dataset.i].open = e.target.open;
+}, true);
+$('admin').addEventListener('change', (e) => {
+  const row = e.target.closest('.qedit'); if (!row) return;
+  const q = editQs[+row.dataset.i];
+  if (e.target.classList.contains('qtype')) { q.type = e.target.value; q.options = defOpts(q.type); renderEditor(); }
+  if (e.target.classList.contains('qreq')) q.required = e.target.checked;
+  dirty = true; const m = $('savemsg'); if (m) m.textContent = '저장하지 않은 변경이 있습니다';
+});
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-go]'); if (!g) return;
+  go(g.dataset.go, g.dataset.id);
+});
+
+// ---------- 휴대폰 응답 화면 ----------
+let phoneSurvey = view.id;
+let P = { page: 0, ans: {}, done: false, err: '', preview: false };
+// preview: 담당자의 「휴대폰 화면 미리보기」. 제출해도 저장하지 않는다.
+function resetPhone(preview) { P = { page: 0, ans: {}, done: false, err: '', need: null, preview: !!preview }; }
+
+function pagesOf(s) {
+  const pages = [['dept']]; let cur = [];
+  s.questions.forEach((q) => {
+    if (q.type === 'text') { if (cur.length) pages.push(cur); pages.push([q]); cur = []; return; }
+    cur.push(q); if (cur.length === 2) { pages.push(cur); cur = []; }
+  });
+  if (cur.length) pages.push(cur);
+  return pages;
+}
+function stepHtml(s, item) {
+  if (item === 'dept') return `<div class="step${P.need === 'dept' ? ' need' : ''}"><div class="legend"><span class="qno">소속</span>소속 부서를 선택해 주세요</div>
+    <select id="p-dept" aria-label="소속 부서"><option value="">선택해 주세요</option>${S.departments.map((d) => `<option${P.ans.dept === d ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select>
+    <p class="hint">이름과 연락처는 받지 않습니다.</p></div>`;
+  const q = item, n = s.questions.indexOf(q) + 1;
+  const leg = `<div class="legend"><span class="qno">${n} / ${s.questions.length}</span>${esc(q.text)}${q.required ? '' : ' <span class="opt">(선택)</span>'}</div>`;
+  if (q.type === 'scale') return `<div class="step${P.need === q.id ? ' need' : ''}" role="radiogroup" aria-label="${esc(q.text)}">${leg}<div class="scale">${[5, 4, 3, 2, 1].map((v) => `<label><input type="radio" name="pq${q.id}" value="${v}" data-q="${q.id}"${P.ans[q.id] === v ? ' checked' : ''}><span><b>${v}</b>${esc(q.options[v - 1])}</span></label>`).join('')}</div></div>`;
+  if (q.type === 'choice') return `<div class="step${P.need === q.id ? ' need' : ''}" role="radiogroup" aria-label="${esc(q.text)}">${leg}<div class="scale choices">${q.options.map((o, k) => `<label><input type="radio" name="pq${q.id}" value="${k + 1}" data-q="${q.id}"${P.ans[q.id] === k + 1 ? ' checked' : ''}><span><b></b>${esc(o)}</span></label>`).join('')}</div></div>`;
+  return `<div class="step${P.need === q.id ? ' need' : ''}">${leg}<textarea rows="5" maxlength="1000" data-q="${q.id}" placeholder="자유롭게 적어 주세요" aria-label="${esc(q.text)}">${esc(P.ans[q.id] || '')}</textarea></div>`;
+}
+function renderPhone() {
+  const s = getS(phoneSurvey) || S.surveys[0];
+  const el = $('phone');
+  if (!s) { $('urlbar').textContent = ''; el.innerHTML = '<div class="notice"><h2>설문이 없습니다</h2><p>담당자 화면에서 설문을 만들어 주세요.</p></div>'; return; }
+  phoneSurvey = s.id;
+  $('urlbar').textContent = urlOf(s).replace(/^https?:\/\//, '');
+  const head = `${P.preview ? '<p class="preview-banner" role="note">미리보기: 직원에게 보이는 화면입니다. 제출해도 저장되지 않습니다.</p>' : ''}<header class="sv-head"><h1>${esc(title(s))}</h1><p>${esc(eventLine(s))}</p></header>`;
+  const note = (h, p) => `${head}<div class="notice"><h2>${h}</h2><p>${p}</p></div>`;
+  if (P.done) { el.innerHTML = P.preview ? note('미리보기 끝', '직원은 이 화면에서 「응답이 제출되었습니다」를 봅니다. 미리보기라서 저장하지 않았습니다.') : note('응답이 제출되었습니다', '참여해 주셔서 감사합니다.'); return; }
+  if (!stateOf(s).open && !P.preview) { el.innerHTML = note('설문이 마감되었습니다', '참여해 주셔서 감사합니다.'); return; }
+  const pages = pagesOf(s), last = P.page === pages.length - 1;
+  el.innerHTML = `${head}<div class="progress"><span style="width:${Math.round(((P.page + 1) / pages.length) * 100)}%"></span></div>
+    <div class="pform">${pages[P.page].map((it) => stepHtml(s, it)).join('')}
+      ${P.err ? `<p class="error" role="alert" style="margin:12px 2px 0">${esc(P.err)}</p>` : ''}
+      <div class="pnav">${P.page > 0 ? '<button class="btn ghost" data-p="prev">이전</button>' : ''}<button class="btn" data-p="${last ? 'submit' : 'next'}">${last ? '제출하기' : '다음'}</button></div>
+    </div>`;
+}
+function missing(s, page) {
+  for (const it of page) {
+    if (it === 'dept') { if (!P.ans.dept) return 'dept'; continue; }
+    if (!it.required) continue;
+    if (it.type === 'scale' ? !P.ans[it.id] : !String(P.ans[it.id] || '').trim()) return it.id;
+  }
+  return null;
+}
+$('phone').addEventListener('change', (e) => {
+  if (e.target.id === 'p-dept') P.ans.dept = e.target.value;
+  if (e.target.type === 'radio') P.ans[+e.target.dataset.q] = +e.target.value;
+  if (P.need) { P.need = null; P.err = ''; renderPhone(); }
+});
+$('phone').addEventListener('input', (e) => { if (e.target.tagName === 'TEXTAREA') P.ans[+e.target.dataset.q] = e.target.value; });
+$('phone').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  const s = getS(phoneSurvey), pages = pagesOf(s);
+  if (b.dataset.p === 'prev') { P.page--; P.err = ''; P.need = null; }
+  else {
+    const m = missing(s, pages[P.page]);
+    if (m) { P.need = m; P.err = '답하지 않은 문항이 있습니다.'; renderPhone(); return; }
+    P.err = ''; P.need = null;
+    if (b.dataset.p === 'next') P.page++;
+    else {
+      if (P.preview) { P.done = true; renderPhone(); $('phone').scrollTop = 0; return; }
+      if (!stateOf(s).open) { renderPhone(); return; }
+      const answers = {};
+      s.questions.forEach((q) => { const v = P.ans[q.id]; if ((q.type === 'scale' || q.type === 'choice') && v) answers[q.id] = { score: v }; if (q.type === 'text' && String(v || '').trim()) answers[q.id] = { text: String(v).trim() }; });
+      const t = new Date(); t.setSeconds(0, 0);
+      s.responses.push({ id: (s.responses.at(-1)?.id || 0) + 1, department: P.ans.dept, submitted_at: t.getTime(), answers });
+      save(); P.done = true;
+      if (view.id === s.id && view.name === 'result') renderAdmin();
+      if (view.name === 'list') renderAdmin();
+      toast('응답이 담당자 결과 화면에 바로 반영되었습니다');
+    }
+  }
+  renderPhone(); $('phone').scrollTop = 0;
+});
+$('newdevice').addEventListener('click', () => { resetPhone(false); renderPhone(); toast('QR을 찍어 응답 화면을 새로 열었습니다'); });
+
+// ---------- 틀 ----------
+document.querySelectorAll('.switch button').forEach((b) => b.addEventListener('click', () => {
+  $('stage').dataset.show = b.dataset.show;
+  document.querySelectorAll('.switch button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+}));
+$('reset').addEventListener('click', () => { S = seed(); save(); view = { name: 'result', id: S.surveys[0].id }; phoneSurvey = view.id; resetPhone(false); editQs = null; renderAdmin(); renderPhone(); toast('예시 자료로 되돌렸습니다'); });
+
+renderAdmin(); renderPhone();
+}
+</script>
+</body>
+</html>
